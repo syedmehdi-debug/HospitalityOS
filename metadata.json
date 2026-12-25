@@ -1,0 +1,6 @@
+{
+  "name": "Hospitality OS",
+  "description": "Enterprise multi-property hotel and resort operating management system blueprint, database schema, and Super Admin console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

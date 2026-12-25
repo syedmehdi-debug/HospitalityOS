@@ -1,0 +1,1727 @@
+// Hospitality OS — Enterprise Multi-Property Hotel & Resort Operating Management System
+// Complete PostgreSQL Database Schema (Prisma ORM)
+// Supports 3+ properties, 11 RBAC roles, PMS, Rates/OTA, Guest CRM/Loyalty,
+// Housekeeping/Maintenance, F&B POS/KDS/Banquets, Inventory/Procurement,
+// Billing/Night Audit, HR/Payroll, and Executive Analytics.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch", "multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum RoleCode {
+  SUPER_ADMIN
+  GENERAL_MANAGER
+  FRONT_DESK_AGENT
+  HOUSEKEEPING_SUPERVISOR
+  HOUSEKEEPER
+  FB_MANAGER
+  KITCHEN_STAFF
+  CONCIERGE
+  MAINTENANCE_ENGINEER
+  ACCOUNTANT
+  HR_MANAGER
+}
+
+enum PropertyType {
+  CITY_BUSINESS_HOTEL
+  BEACH_RESORT
+  BOUTIQUE_MOUNTAIN_LODGE
+  SERVICED_APARTMENT
+}
+
+enum RoomStatus {
+  CLEAN
+  DIRTY
+  INSPECTED
+  OUT_OF_ORDER
+  OUT_OF_SERVICE
+  OCCUPIED
+  RESERVED
+}
+
+enum BedConfiguration {
+  SINGLE
+  DOUBLE
+  QUEEN
+  KING
+  TWIN
+  SUITE_MIXED
+}
+
+enum ReservationSource {
+  WALK_IN
+  PHONE
+  DIRECT_WEB
+  CORPORATE
+  GROUP_BLOCK
+  TRAVEL_AGENT
+  BOOKING_COM
+  EXPEDIA
+  AIRBNB
+  AGODA
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+}
+
+enum FolioStatus {
+  OPEN
+  SETTLED
+  CLOSED
+  VOIDED
+  SPLIT_PARENT
+}
+
+enum ChargeCategory {
+  ROOM_NIGHT
+  EARLY_CHECKIN_FEE
+  LATE_CHECKOUT_FEE
+  ROOM_UPGRADE
+  FB_RESTAURANT
+  FB_ROOM_SERVICE
+  MINIBAR
+  BANQUET_EVENT
+  SPA_WELLNESS
+  LAUNDRY
+  PARKING
+  TAX_VAT
+  TAX_GST
+  CITY_TAX
+  TOURISM_LEVY
+  SERVICE_CHARGE
+  DISCOUNT
+  ADJUSTMENT
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+  ROOM_CHARGE
+  DEPOSIT
+  LOYALTY_POINTS
+  CORPORATE_LEDGER
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  REFUNDED
+  VOIDED
+  FAILED
+}
+
+enum PricingRuleType {
+  SEASONAL
+  WEEKEND_SURCHARGE
+  OCCUPANCY_YIELD
+  LENGTH_OF_STAY
+  EARLY_BIRD
+  LAST_MINUTE
+}
+
+enum LoyaltyTier {
+  MEMBER
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+enum LoyaltyTxType {
+  EARN_STAY
+  EARN_FB
+  EARN_PROMO
+  REDEEM_STAY
+  REDEEM_UPGRADE
+  REDEEM_FB
+  ADJUSTMENT
+  EXPIRE
+}
+
+enum CommChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+  IN_APP
+}
+
+enum CommTemplateType {
+  BOOKING_CONFIRMATION
+  PRE_ARRIVAL
+  DIGITAL_CHECKIN_LINK
+  POST_STAY_FEEDBACK
+  INVOICE_RECEIPT
+  CANCELLATION_NOTICE
+  LOYALTY_TIER_UPGRADE
+}
+
+enum HousekeepingTaskType {
+  STAYOVER_CLEAN
+  CHECKOUT_DEEP_CLEAN
+  TURNDOWN
+  VIP_INSPECTION
+  LINEN_CHANGE
+  MINIBAR_RESTOCK
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  VIP_URGENT
+}
+
+enum TaskStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  INSPECTED
+  COMPLETED
+  SKIPPED
+  CANCELLED
+}
+
+enum LostFoundStatus {
+  LOGGED
+  IN_STORAGE
+  CLAIMED
+  DONATED
+  DISPOSED
+}
+
+enum AssetCategory {
+  HVAC_AC
+  ELEVATOR
+  POOL_PUMP
+  GENERATOR
+  PLUMBING
+  ELECTRICAL
+  KITCHEN_EQUIPMENT
+  NETWORK_IT
+  KEYCARD_LOCK
+}
+
+enum WorkOrderStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  AWAITING_PARTS
+  RESOLVED
+  CLOSED
+  CANCELLED
+}
+
+enum DiningOutletType {
+  RESTAURANT
+  BAR_LOUNGE
+  ROOM_SERVICE
+  CAFE
+  POOLSIDE
+  BANQUET_KITCHEN
+}
+
+enum PosOrderType {
+  DINE_IN
+  ROOM_SERVICE
+  TAKEAWAY
+  BANQUET
+}
+
+enum PosOrderStatus {
+  PENDING
+  PREPARING
+  READY
+  SERVED
+  BILLED
+  VOIDED
+}
+
+enum BanquetLayout {
+  THEATER
+  CLASSROOM
+  BOARDROOM
+  BANQUET_ROUND
+  COCKTAIL_STANDING
+  U_SHAPE
+}
+
+enum BanquetBookingStatus {
+  INQUIRY
+  TENTATIVE
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum WarehouseType {
+  MAIN_STORE
+  HOUSEKEEPING_CLOSET
+  KITCHEN_PANTRY
+  MINIBAR_VAULT
+  BAR_CELLAR
+  MAINTENANCE_STORE
+}
+
+enum StockMovementType {
+  PURCHASE_RECEIPT
+  POS_DEDUCTION
+  HOUSEKEEPING_ISSUE
+  TRANSFER_IN
+  TRANSFER_OUT
+  WASTAGE
+  ADJUSTMENT_AUDIT
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum NightAuditStatus {
+  PENDING
+  VALIDATING
+  POSTING_CHARGES
+  RECONCILING
+  COMPLETED
+  FAILED
+}
+
+enum ShiftType {
+  MORNING
+  AFTERNOON
+  NIGHT
+  SPLIT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  HALF_DAY
+  ON_LEAVE
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  EMERGENCY
+  UNPAID
+  MATERNITY_PATERNITY
+}
+
+enum ChannelSyncDirection {
+  INBOUND_RESERVATION
+  OUTBOUND_INVENTORY
+  OUTBOUND_RATES
+}
+
+enum ChannelSyncStatus {
+  QUEUED
+  SUCCESS
+  RETRYING
+  FAILED
+}
+
+// ============================================================================
+// 1. MULTI-PROPERTY, ORGANIZATION, AUTH & RBAC
+// ============================================================================
+
+model Organization {
+  id               String   @id @default(cuid())
+  name             String
+  slug             String   @unique
+  legalEntityName  String?
+  defaultCurrency  String   @default("USD")
+  fiscalYearStart  Int      @default(1) // Month 1-12
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  properties   Property[]
+  users        User[]
+  roles        Role[]
+  guests       Guest[]
+  corporateAcc CorporateAccount[]
+  travelAgents TravelAgent[]
+  vendors      Vendor[]
+  auditLogs    AuditLog[]
+}
+
+model Property {
+  id               String       @id @default(cuid())
+  organizationId   String
+  code             String       @unique // e.g., "NYC-BIZ", "MIA-BCH", "ASP-MTN"
+  name             String
+  type             PropertyType
+  address          String
+  city             String
+  state            String?
+  country          String
+  postalCode       String?
+  phone            String
+  email            String
+  currency         String       @default("USD")
+  timezone         String       @default("UTC")
+  checkInTime      String       @default("15:00")
+  checkOutTime     String       @default("11:00")
+  earlyCheckInFee  Decimal      @default(50.00) @db.Decimal(12, 2)
+  lateCheckOutFee  Decimal      @default(60.00) @db.Decimal(12, 2)
+  fiscalYearStart  Int          @default(1)
+  totalRooms       Int          @default(0)
+  businessDate     DateTime     @db.Date
+  isActive         Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  organization        Organization            @relation(fields: [organizationId], references: [id])
+  taxRules            TaxRule[]
+  userAssignments     UserPropertyAccess[]
+  roomTypes           RoomType[]
+  rooms               Room[]
+  reservations        Reservation[]
+  groupBlocks         GroupBlock[]
+  folios              Folio[]
+  ratePlans           RatePlan[]
+  pricingRules        PricingRule[]
+  promoCodes          PromoCode[]
+  channelConnections  OtaChannelConnection[]
+  commTemplates       CommunicationTemplate[]
+  housekeepingTasks   HousekeepingTask[]
+  lostFoundItems      LostFoundItem[]
+  assets              Asset[]
+  workOrders          WorkOrder[]
+  maintenanceScheds   PreventiveMaintenanceSchedule[]
+  diningOutlets       DiningOutlet[]
+  posOrders           PosOrder[]
+  banquetHalls        BanquetHall[]
+  banquetBookings     BanquetBooking[]
+  warehouses          Warehouse[]
+  inventoryItems      InventoryItem[]
+  purchaseOrders      PurchaseOrder[]
+  nightAudits         NightAuditRun[]
+  departments         Department[]
+  employees           Employee[]
+  dailySnapshots      DailyAnalyticsSnapshot[]
+  auditLogs           AuditLog[]
+
+  @@index([organizationId, isActive])
+}
+
+model TaxRule {
+  id           String   @id @default(cuid())
+  propertyId   String
+  code         String   // VAT, GST, CITY_TAX, TOURISM_LEVY, SERVICE_CHARGE
+  name         String
+  ratePercent  Decimal? @db.Decimal(6, 3)
+  flatAmount   Decimal? @db.Decimal(12, 2)
+  isCompound   Boolean  @default(false)
+  appliesTo    ChargeCategory[]
+  isInclusive  Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  effectiveFrom DateTime @default(now())
+  effectiveTo   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id])
+
+  @@unique([propertyId, code])
+  @@index([propertyId, isActive])
+}
+
+model Role {
+  id             String   @id @default(cuid())
+  organizationId String
+  code           RoleCode
+  name           String
+  description    String?
+  isSystemRole   Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  permissions  RolePermission[]
+  users        User[]
+
+  @@unique([organizationId, code])
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  code        String   @unique // e.g., "pms:reservations:write", "audit:night:run"
+  module      String
+  description String
+  createdAt   DateTime @default(now())
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  organizationId     String
+  roleId             String
+  email              String    @unique
+  passwordHash       String    // Argon2id / scrypt hashed — never plaintext
+  fullName           String
+  phone              String?
+  isSuperAdmin       Boolean   @default(false)
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
+  mfaEnabled         Boolean   @default(false)
+  mfaSecretEncrypted String?   // AES-256-GCM encrypted TOTP seed
+  lastLoginAt        DateTime?
+  lastLoginIp        String?
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  organization    Organization         @relation(fields: [organizationId], references: [id])
+  role            Role                 @relation(fields: [roleId], references: [id])
+  propertyAccess  UserPropertyAccess[]
+  refreshTokens   RefreshToken[]
+  employeeProfile Employee?
+  auditLogs       AuditLog[]
+  approvedVoids   FolioPayment[]       @relation("VoidApprover")
+  nightAuditsRun  NightAuditRun[]      @relation("NightAuditExecutor")
+
+  @@index([organizationId, roleId])
+  @@index([email, isActive])
+}
+
+model UserPropertyAccess {
+  userId     String
+  propertyId String
+  isDefault  Boolean  @default(false)
+  grantedAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, propertyId])
+}
+
+model RefreshToken {
+  id          String    @id @default(cuid())
+  userId      String
+  tokenHash   String    @unique // SHA-256 hash of opaque refresh token
+  familyId    String    // Rotation family for reuse detection
+  userAgent   String?
+  ipAddress   String?
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  replacedBy  String?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([familyId])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  propertyId     String?
+  userId         String?
+  action         String   // e.g., "RESERVATION_CHECKIN", "FOLIO_VOID_APPROVED", "LOGIN_SUCCESS"
+  entityType     String
+  entityId       String?
+  beforeJson     Json?
+  afterJson      Json?
+  ipAddress      String?
+  userAgent      String?
+  requestId      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  property     Property?    @relation(fields: [propertyId], references: [id])
+  user         User?        @relation(fields: [userId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([propertyId, entityType, entityId])
+  @@index([userId, createdAt])
+}
+
+// ============================================================================
+// 2. PMS, ROOM RACK, RESERVATIONS & FRONT DESK
+// ============================================================================
+
+model RoomType {
+  id              String           @id @default(cuid())
+  propertyId      String
+  code            String           // STD, DLX, EXEC, OCEAN_SUITE, VILLA
+  name            String
+  description     String?
+  baseRate        Decimal          @db.Decimal(12, 2)
+  maxAdults       Int              @default(2)
+  maxChildren     Int              @default(1)
+  sizeSqm         Int?
+  bedConfig       BedConfiguration @default(KING)
+  amenities       String[]
+  imageUrl        String?
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  property     Property      @relation(fields: [propertyId], references: [id])
+  rooms        Room[]
+  reservations Reservation[]
+  ratePlanMaps RatePlanRoomRate[]
+
+  @@unique([propertyId, code])
+  @@index([propertyId, isActive])
+}
+
+model Room {
+  id              String     @id @default(cuid())
+  propertyId      String
+  roomTypeId      String
+  number          String     // e.g., "101", "1204", "V-05"
+  floor           Int
+  wing            String?    // North, South, Beachfront, Alpine
+  zone            String?    // Housekeeping zone assignment
+  status          RoomStatus @default(CLEAN)
+  isSmoking       Boolean    @default(false)
+  isAccessible    Boolean    @default(false)
+  connectingToId  String?
+  keycardLockCode String?    // RFID / BLE lock integration ID
+  lastCleanedAt   DateTime?
+  lastInspectedAt DateTime?
+  outOfOrderNote  String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  property          Property           @relation(fields: [propertyId], references: [id])
+  roomType          RoomType           @relation(fields: [roomTypeId], references: [id])
+  reservations      Reservation[]
+  housekeepingTasks HousekeepingTask[]
+  workOrders        WorkOrder[]
+  lostFoundItems    LostFoundItem[]
+  posOrders         PosOrder[]
+
+  @@unique([propertyId, number])
+  @@index([propertyId, status, floor])
+  @@index([propertyId, roomTypeId])
+}
+
+model GroupBlock {
+  id               String   @id @default(cuid())
+  propertyId       String
+  corporateAccId   String?
+  name             String
+  code             String   @unique
+  checkInDate      DateTime @db.Date
+  checkOutDate     DateTime @db.Date
+  cutoffDate       DateTime @db.Date
+  roomsAllocated   Int
+  roomsPickedUp    Int      @default(0)
+  negotiatedRate   Decimal  @db.Decimal(12, 2)
+  contactName      String
+  contactEmail     String
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  property     Property          @relation(fields: [propertyId], references: [id])
+  corporateAcc CorporateAccount? @relation(fields: [corporateAccId], references: [id])
+  reservations Reservation[]
+
+  @@index([propertyId, checkInDate, checkOutDate])
+}
+
+model Reservation {
+  id                   String            @id @default(cuid())
+  confirmationNumber   String            @unique
+  propertyId           String
+  guestId              String
+  roomTypeId           String
+  roomId               String?
+  ratePlanId           String?
+  promoCodeId          String?
+  groupBlockId         String?
+  corporateAccId       String?
+  travelAgentId        String?
+  source               ReservationSource @default(DIRECT_WEB)
+  externalOtaRef       String?
+  status               ReservationStatus @default(CONFIRMED)
+  checkInDate          DateTime          @db.Date
+  checkOutDate         DateTime          @db.Date
+  nights               Int
+  adults               Int               @default(1)
+  children             Int               @default(0)
+  nightlyRate          Decimal           @db.Decimal(12, 2)
+  subtotalRoomAmount   Decimal           @db.Decimal(12, 2)
+  taxAmount            Decimal           @default(0) @db.Decimal(12, 2)
+  discountAmount       Decimal           @default(0) @db.Decimal(12, 2)
+  totalAmount          Decimal           @db.Decimal(12, 2)
+  commissionAmount     Decimal           @default(0) @db.Decimal(12, 2)
+  earlyCheckIn         Boolean           @default(false)
+  lateCheckOut         Boolean           @default(false)
+  upgradedFromTypeId   String?
+  actualCheckInAt      DateTime?
+  actualCheckOutAt     DateTime?
+  cancelledAt          DateTime?
+  cancellationReason   String?
+  specialRequests      String?
+  eSignatureUrl        String?
+  idScanDocumentUrl    String?
+  idNumberEncrypted    String?           // AES-256-GCM encrypted passport/national ID
+  keycardIssuedCount   Int               @default(0)
+  keycardRefToken      String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  property     Property          @relation(fields: [propertyId], references: [id])
+  guest        Guest             @relation(fields: [guestId], references: [id])
+  roomType     RoomType          @relation(fields: [roomTypeId], references: [id])
+  room         Room?             @relation(fields: [roomId], references: [id])
+  ratePlan     RatePlan?         @relation(fields: [ratePlanId], references: [id])
+  promoCode    PromoCode?        @relation(fields: [promoCodeId], references: [id])
+  groupBlock   GroupBlock?       @relation(fields: [groupBlockId], references: [id])
+  corporateAcc CorporateAccount? @relation(fields: [corporateAccId], references: [id])
+  travelAgent  TravelAgent?      @relation(fields: [travelAgentId], references: [id])
+  folios       Folio[]
+  posOrders    PosOrder[]
+
+  @@index([propertyId, status, checkInDate, checkOutDate])
+  @@index([roomId, checkInDate, checkOutDate])
+  @@index([guestId, status])
+  @@index([source, externalOtaRef])
+}
+
+// ============================================================================
+// 3. RATES, REVENUE MANAGEMENT & CHANNEL MANAGER HOOKS
+// ============================================================================
+
+model RatePlan {
+  id                  String   @id @default(cuid())
+  propertyId          String
+  code                String   // BAR, BB, HB, AI, CORP, NON_REF
+  name                String
+  mealPlan            String?  // Room Only, Bed & Breakfast, Half Board, All Inclusive
+  isRefundable        Boolean  @default(true)
+  cancellationHours   Int      @default(24)
+  minStayNights       Int      @default(1)
+  maxStayNights       Int?
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  property     Property           @relation(fields: [propertyId], references: [id])
+  roomRates    RatePlanRoomRate[]
+  reservations Reservation[]
+
+  @@unique([propertyId, code])
+}
+
+model RatePlanRoomRate {
+  id         String   @id @default(cuid())
+  ratePlanId String
+  roomTypeId String
+  date       DateTime @db.Date
+  rate       Decimal  @db.Decimal(12, 2)
+  allotment  Int?     // Channel manager available inventory override
+  stopSell   Boolean  @default(false)
+  cta        Boolean  @default(false) // Closed to arrival
+  ctd        Boolean  @default(false) // Closed to departure
+  updatedAt  DateTime @updatedAt
+
+  ratePlan RatePlan @relation(fields: [ratePlanId], references: [id], onDelete: Cascade)
+  roomType RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([ratePlanId, roomTypeId, date])
+  @@index([date, roomTypeId])
+}
+
+model PricingRule {
+  id               String          @id @default(cuid())
+  propertyId       String
+  name             String
+  type             PricingRuleType
+  startDate        DateTime?       @db.Date
+  endDate          DateTime?       @db.Date
+  daysOfWeek       Int[]           // 0=Sun..6=Sat for weekend surcharges
+  minOccupancyPct  Decimal?        @db.Decimal(5, 2)
+  minLengthOfStay  Int?
+  adjustmentType   String          // "PERCENT" or "FIXED"
+  adjustmentValue  Decimal         @db.Decimal(10, 2) // e.g., +15.00 or -10.00
+  priority         Int             @default(10)
+  isActive         Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id])
+
+  @@index([propertyId, type, isActive])
+}
+
+model PromoCode {
+  id              String    @id @default(cuid())
+  propertyId      String?
+  code            String    @unique
+  description     String?
+  discountType    String    // "PERCENT" or "FIXED"
+  discountValue   Decimal   @db.Decimal(10, 2)
+  minSpendAmount  Decimal?  @db.Decimal(12, 2)
+  maxUses         Int?
+  usedCount       Int       @default(0)
+  validFrom       DateTime
+  validTo         DateTime
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  property     Property?     @relation(fields: [propertyId], references: [id])
+  reservations Reservation[]
+
+  @@index([code, isActive])
+}
+
+model CorporateAccount {
+  id                 String   @id @default(cuid())
+  organizationId     String
+  companyName        String
+  taxId              String?
+  contactName        String
+  contactEmail       String
+  contactPhone       String?
+  creditLimit        Decimal  @default(25000.00) @db.Decimal(12, 2)
+  negotiatedDiscount Decimal  @default(10.00) @db.Decimal(5, 2)
+  paymentTermsDays   Int      @default(30)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id])
+  groupBlocks  GroupBlock[]
+  reservations Reservation[]
+
+  @@index([organizationId, isActive])
+}
+
+model TravelAgent {
+  id             String   @id @default(cuid())
+  organizationId String
+  agencyName     String
+  iataCode       String?
+  contactName    String
+  contactEmail   String
+  commissionPct  Decimal  @default(10.00) @db.Decimal(5, 2)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id])
+  reservations Reservation[]
+
+  @@index([organizationId, isActive])
+}
+
+model OtaChannelConnection {
+  id                 String   @id @default(cuid())
+  propertyId         String
+  channelCode        String   // BOOKING_COM, EXPEDIA, AIRBNB, SITE_MINDER
+  externalPropertyId String
+  webhookSecretHash  String?
+  rateMarkupPct      Decimal  @default(0) @db.Decimal(5, 2)
+  isActive           Boolean  @default(true)
+  lastSyncedAt       DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  property Property         @relation(fields: [propertyId], references: [id])
+  syncLogs ChannelSyncLog[]
+
+  @@unique([propertyId, channelCode])
+}
+
+model ChannelSyncLog {
+  id             String               @id @default(cuid())
+  connectionId   String
+  direction      ChannelSyncDirection
+  status         ChannelSyncStatus    @default(QUEUED)
+  payloadSummary Json?
+  errorMessage   String?
+  attempts       Int                  @default(1)
+  processedAt    DateTime?
+  createdAt      DateTime             @default(now())
+
+  connection OtaChannelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId, status, createdAt])
+}
+
+// ============================================================================
+// 4. GUEST CRM & LOYALTY PROGRAM
+// ============================================================================
+
+model Guest {
+  id                   String      @id @default(cuid())
+  organizationId       String
+  firstName            String
+  lastName             String
+  email                String?
+  phone                String?
+  nationality          String?
+  dateOfBirth          DateTime?   @db.Date
+  preferredLanguage    String      @default("en")
+  idType               String?     // PASSPORT, NATIONAL_ID, DRIVERS_LICENSE
+  idNumberEncrypted    String?     // AES-256-GCM encrypted
+  paymentTokenEncrypted String?    // AES-256-GCM tokenized card vault ref
+  vipLevel             Int         @default(0) // 0=Regular, 1=VIP, 2=VVIP
+  tags                 String[]
+  allergies            String[]
+  roomPreferences      String?     // High floor, quiet, feather-free pillows
+  specialOccasionNotes String?
+  loyaltyTier          LoyaltyTier @default(MEMBER)
+  loyaltyPoints        Int         @default(0)
+  totalStays           Int         @default(0)
+  totalLifetimeValue   Decimal     @default(0) @db.Decimal(14, 2)
+  marketingOptIn       Boolean     @default(true)
+  deletedAt            DateTime?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  organization  Organization         @relation(fields: [organizationId], references: [id])
+  reservations  Reservation[]
+  loyaltyTx     LoyaltyTransaction[]
+  commLogs      CommunicationLog[]
+  lostFound     LostFoundItem[]
+  folios        Folio[]
+
+  @@index([organizationId, email])
+  @@index([organizationId, loyaltyTier, vipLevel])
+  @@index([lastName, firstName])
+}
+
+model LoyaltyTransaction {
+  id            String        @id @default(cuid())
+  guestId       String
+  reservationId String?
+  type          LoyaltyTxType
+  pointsDelta   Int
+  balanceAfter  Int
+  description   String
+  expiresAt     DateTime?
+  createdAt     DateTime      @default(now())
+
+  guest Guest @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([guestId, createdAt])
+}
+
+model CommunicationTemplate {
+  id         String           @id @default(cuid())
+  propertyId String?
+  type       CommTemplateType
+  channel    CommChannel
+  subject    String?
+  body       String           // Supports {{guestName}}, {{confirmationNumber}}, {{checkInDate}}
+  isActive   Boolean          @default(true)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  property Property?          @relation(fields: [propertyId], references: [id])
+  logs     CommunicationLog[]
+
+  @@index([propertyId, type, channel])
+}
+
+model CommunicationLog {
+  id         String      @id @default(cuid())
+  guestId    String
+  templateId String?
+  channel    CommChannel
+  recipient  String
+  subject    String?
+  status     String      // QUEUED, SENT, DELIVERED, FAILED
+  externalId String?
+  sentAt     DateTime?
+  createdAt  DateTime    @default(now())
+
+  guest    Guest                  @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  template CommunicationTemplate? @relation(fields: [templateId], references: [id])
+
+  @@index([guestId, createdAt])
+}
+
+// ============================================================================
+// 5. HOUSEKEEPING, LOST & FOUND, ASSETS & MAINTENANCE
+// ============================================================================
+
+model HousekeepingTask {
+  id             String               @id @default(cuid())
+  propertyId     String
+  roomId         String
+  assignedToId   String?              // Employee ID
+  taskType       HousekeepingTaskType
+  priority       TaskPriority         @default(NORMAL)
+  status         TaskStatus           @default(PENDING)
+  scheduledDate  DateTime             @db.Date
+  startedAt      DateTime?
+  completedAt    DateTime?
+  inspectedAt    DateTime?
+  durationMins   Int?
+  checklistJson  Json?
+  notes          String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  property   Property  @relation(fields: [propertyId], references: [id])
+  room       Room      @relation(fields: [roomId], references: [id])
+  assignedTo Employee? @relation("HousekeepingAssignee", fields: [assignedToId], references: [id])
+
+  @@index([propertyId, scheduledDate, status, priority])
+  @@index([assignedToId, status])
+}
+
+model LostFoundItem {
+  id            String          @id @default(cuid())
+  propertyId    String
+  roomId        String?
+  guestId       String?
+  itemTitle     String
+  description   String?
+  locationFound String
+  foundBy       String
+  foundAt       DateTime        @default(now())
+  imageUrl      String?
+  status        LostFoundStatus @default(LOGGED)
+  storageBin    String?
+  claimedBy     String?
+  claimedAt     DateTime?
+  claimNotes    String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id])
+  room     Room?    @relation(fields: [roomId], references: [id])
+  guest    Guest?   @relation(fields: [guestId], references: [id])
+
+  @@index([propertyId, status, foundAt])
+}
+
+model Asset {
+  id               String        @id @default(cuid())
+  propertyId       String
+  assetTag         String        @unique
+  name             String
+  category         AssetCategory
+  location         String
+  manufacturer     String?
+  modelNumber      String?
+  serialNumber     String?
+  installedAt      DateTime?
+  warrantyEndsAt   DateTime?
+  lastServicedAt   DateTime?
+  nextServiceDueAt DateTime?
+  status           String        @default("OPERATIONAL") // OPERATIONAL, DEGRADED, DOWN
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  property   Property                        @relation(fields: [propertyId], references: [id])
+  workOrders WorkOrder[]
+  schedules  PreventiveMaintenanceSchedule[]
+
+  @@index([propertyId, category, status])
+}
+
+model PreventiveMaintenanceSchedule {
+  id            String    @id @default(cuid())
+  propertyId    String
+  assetId       String
+  title         String
+  frequencyDays Int       // 30, 90, 180, 365
+  checklistJson Json?
+  nextDueDate   DateTime  @db.Date
+  lastRunDate   DateTime? @db.Date
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id])
+  asset    Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, nextDueDate, isActive])
+}
+
+model WorkOrder {
+  id            String          @id @default(cuid())
+  ticketNumber  String          @unique
+  propertyId    String
+  roomId        String?
+  assetId       String?
+  assignedToId  String?         // Employee ID
+  title         String
+  description   String
+  priority      TaskPriority    @default(NORMAL)
+  status        WorkOrderStatus @default(OPEN)
+  estimatedCost Decimal?        @db.Decimal(12, 2)
+  actualCost    Decimal?        @db.Decimal(12, 2)
+  reportedBy    String
+  resolvedAt    DateTime?
+  resolutionNote String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  property   Property  @relation(fields: [propertyId], references: [id])
+  room       Room?     @relation(fields: [roomId], references: [id])
+  asset      Asset?    @relation(fields: [assetId], references: [id])
+  assignedTo Employee? @relation("WorkOrderAssignee", fields: [assignedToId], references: [id])
+
+  @@index([propertyId, status, priority])
+  @@index([assignedToId, status])
+}
+
+// ============================================================================
+// 6. FOOD & BEVERAGE (POS, KDS, ROOM SERVICE & BANQUETS)
+// ============================================================================
+
+model DiningOutlet {
+  id          String           @id @default(cuid())
+  propertyId  String
+  name        String
+  type        DiningOutletType
+  openTime    String           @default("06:30")
+  closeTime   String           @default("23:00")
+  isActive    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  property  Property      @relation(fields: [propertyId], references: [id])
+  tables    DiningTable[]
+  menuItems MenuItem[]
+  orders    PosOrder[]
+
+  @@index([propertyId, type, isActive])
+}
+
+model DiningTable {
+  id          String   @id @default(cuid())
+  outletId    String
+  tableNumber String
+  capacity    Int      @default(4)
+  section     String?  // Patio, Main Hall, Terrace
+  status      String   @default("AVAILABLE") // AVAILABLE, OCCUPIED, RESERVED, DIRTY
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  outlet DiningOutlet @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  orders PosOrder[]
+
+  @@unique([outletId, tableNumber])
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  outletId    String
+  sku         String   @unique
+  name        String
+  category    String   // Starter, Main, Beverage, Dessert, Room Service
+  description String?
+  price       Decimal  @db.Decimal(12, 2)
+  costPrice   Decimal  @default(0) @db.Decimal(12, 2)
+  prepMins    Int      @default(15)
+  isVeg       Boolean  @default(false)
+  allergens   String[]
+  imageUrl    String?
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  outlet     DiningOutlet     @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  modifiers  MenuModifier[]
+  recipeRows RecipeLineItem[]
+  orderItems PosOrderItem[]
+
+  @@index([outletId, category, isAvailable])
+}
+
+model MenuModifier {
+  id          String  @id @default(cuid())
+  menuItemId  String
+  name        String  // e.g., "Extra Truffle Oil", "Medium Rare", "Oat Milk"
+  priceDelta  Decimal @default(0) @db.Decimal(10, 2)
+  isRequired  Boolean @default(false)
+
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+}
+
+model PosOrder {
+  id               String         @id @default(cuid())
+  orderNumber      String         @unique
+  propertyId       String
+  outletId         String
+  tableId          String?
+  roomId           String?
+  reservationId    String?
+  serverEmployeeId String?
+  orderType        PosOrderType
+  status           PosOrderStatus @default(PENDING)
+  subtotal         Decimal        @db.Decimal(12, 2)
+  taxAmount        Decimal        @default(0) @db.Decimal(12, 2)
+  serviceCharge    Decimal        @default(0) @db.Decimal(12, 2)
+  discountAmount   Decimal        @default(0) @db.Decimal(12, 2)
+  totalAmount      Decimal        @db.Decimal(12, 2)
+  chargedToRoom    Boolean        @default(false)
+  folioPostedId    String?
+  kitchenNotes     String?
+  readyAt          DateTime?
+  servedAt         DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  property    Property       @relation(fields: [propertyId], references: [id])
+  outlet      DiningOutlet   @relation(fields: [outletId], references: [id])
+  table       DiningTable?   @relation(fields: [tableId], references: [id])
+  room        Room?          @relation(fields: [roomId], references: [id])
+  reservation Reservation?   @relation(fields: [reservationId], references: [id])
+  server      Employee?      @relation("PosServer", fields: [serverEmployeeId], references: [id])
+  items       PosOrderItem[]
+
+  @@index([propertyId, status, createdAt])
+  @@index([outletId, status])
+  @@index([reservationId])
+}
+
+model PosOrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  menuItemId  String
+  quantity    Int     @default(1)
+  unitPrice   Decimal @db.Decimal(12, 2)
+  modifiersJson Json?
+  lineTotal   Decimal @db.Decimal(12, 2)
+  kdsStatus   PosOrderStatus @default(PENDING)
+  notes       String?
+
+  order    PosOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id])
+
+  @@index([orderId])
+}
+
+model BanquetHall {
+  id           String          @id @default(cuid())
+  propertyId   String
+  name         String
+  capacityMax  Int
+  areaSqm      Int?
+  hourlyRate   Decimal         @db.Decimal(12, 2)
+  dailyRate    Decimal         @db.Decimal(12, 2)
+  layouts      BanquetLayout[]
+  hasAvPackage Boolean         @default(true)
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  property Property         @relation(fields: [propertyId], references: [id])
+  bookings BanquetBooking[]
+
+  @@index([propertyId, isActive])
+}
+
+model BanquetBooking {
+  id              String               @id @default(cuid())
+  bookingNumber   String               @unique
+  propertyId      String
+  hallId          String
+  eventName       String
+  clientName      String
+  clientEmail     String
+  clientPhone     String?
+  startAt         DateTime
+  endAt           DateTime
+  expectedGuests  Int
+  layout          BanquetLayout
+  cateringPackage String?
+  avEquipmentJson Json?
+  subtotal        Decimal              @db.Decimal(12, 2)
+  taxAmount       Decimal              @default(0) @db.Decimal(12, 2)
+  totalAmount     Decimal              @db.Decimal(12, 2)
+  depositPaid     Decimal              @default(0) @db.Decimal(12, 2)
+  status          BanquetBookingStatus @default(INQUIRY)
+  notes           String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  property Property    @relation(fields: [propertyId], references: [id])
+  hall     BanquetHall @relation(fields: [hallId], references: [id])
+
+  @@index([propertyId, startAt, status])
+}
+
+// ============================================================================
+// 7. INVENTORY, PROCUREMENT & SUPPLY CHAIN
+// ============================================================================
+
+model Warehouse {
+  id         String        @id @default(cuid())
+  propertyId String
+  code       String
+  name       String
+  type       WarehouseType
+  location   String?
+  isActive   Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+
+  property Property        @relation(fields: [propertyId], references: [id])
+  stocks   InventoryStock[]
+
+  @@unique([propertyId, code])
+}
+
+model InventoryItem {
+  id              String   @id @default(cuid())
+  propertyId      String
+  sku             String   @unique
+  name            String
+  category        String   // F&B Produce, Linens, Amenities, Cleaning, Minibar, Maintenance
+  unitOfMeasure   String   // kg, liter, bottle, pcs, box
+  unitCost        Decimal  @db.Decimal(12, 4)
+  reorderLevel    Decimal  @db.Decimal(12, 2)
+  reorderQuantity Decimal  @db.Decimal(12, 2)
+  isPerishable    Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  property    Property            @relation(fields: [propertyId], references: [id])
+  stocks      InventoryStock[]
+  movements   StockMovement[]
+  recipeLines RecipeLineItem[]
+  poItems     PurchaseOrderItem[]
+
+  @@index([propertyId, category])
+}
+
+model InventoryStock {
+  id          String   @id @default(cuid())
+  warehouseId String
+  itemId      String
+  quantity    Decimal  @default(0) @db.Decimal(14, 3)
+  updatedAt   DateTime @updatedAt
+
+  warehouse Warehouse     @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  item      InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([warehouseId, itemId])
+}
+
+model StockMovement {
+  id           String            @id @default(cuid())
+  itemId       String
+  warehouseId  String
+  type         StockMovementType
+  quantity     Decimal           @db.Decimal(14, 3) // Signed +/-
+  referenceRef String?           // PO#, POS Order#, GRN#
+  notes        String?
+  createdAt    DateTime          @default(now())
+
+  item InventoryItem @relation(fields: [itemId], references: [id])
+
+  @@index([itemId, createdAt])
+  @@index([warehouseId, createdAt])
+}
+
+model RecipeLineItem {
+  id              String  @id @default(cuid())
+  menuItemId      String
+  inventoryItemId String
+  quantityUsed    Decimal @db.Decimal(12, 4) // Auto-deducted on POS sale
+
+  menuItem      MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+
+  @@unique([menuItemId, inventoryItemId])
+}
+
+model Vendor {
+  id               String   @id @default(cuid())
+  organizationId   String
+  code             String   @unique
+  name             String
+  contactName      String
+  email            String
+  phone            String?
+  taxId            String?
+  paymentTermsDays Int      @default(30)
+  rating           Decimal? @db.Decimal(3, 2)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  purchaseOrders PurchaseOrder[]
+
+  @@index([organizationId, isActive])
+}
+
+model PurchaseOrder {
+  id            String              @id @default(cuid())
+  poNumber      String              @unique
+  propertyId    String
+  vendorId      String
+  status        PurchaseOrderStatus @default(DRAFT)
+  orderDate     DateTime            @default(now())
+  expectedDate  DateTime?           @db.Date
+  subtotal      Decimal             @db.Decimal(12, 2)
+  taxAmount     Decimal             @default(0) @db.Decimal(12, 2)
+  totalAmount   Decimal             @db.Decimal(12, 2)
+  approvedById  String?
+  notes         String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  property Property            @relation(fields: [propertyId], references: [id])
+  vendor   Vendor              @relation(fields: [vendorId], references: [id])
+  items    PurchaseOrderItem[]
+  grns     GoodsReceivedNote[]
+
+  @@index([propertyId, status, orderDate])
+}
+
+model PurchaseOrderItem {
+  id              String  @id @default(cuid())
+  purchaseOrderId String
+  inventoryItemId String
+  orderedQty      Decimal @db.Decimal(12, 3)
+  receivedQty     Decimal @default(0) @db.Decimal(12, 3)
+  unitPrice       Decimal @db.Decimal(12, 4)
+  lineTotal       Decimal @db.Decimal(12, 2)
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+}
+
+model GoodsReceivedNote {
+  id              String   @id @default(cuid())
+  grnNumber       String   @unique
+  purchaseOrderId String
+  receivedDate    DateTime @default(now())
+  receivedBy      String
+  vendorInvoiceNo String?
+  invoiceMatched  Boolean  @default(false)
+  discrepancyNote String?
+  createdAt       DateTime @default(now())
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+}
+
+// ============================================================================
+// 8. BILLING, ACCOUNTING, FOLIOS & NIGHT AUDIT
+// ============================================================================
+
+model Folio {
+  id            String      @id @default(cuid())
+  folioNumber   String      @unique
+  propertyId    String
+  reservationId String?
+  guestId       String
+  parentFolioId String?     // Supports split/merge folios
+  status        FolioStatus @default(OPEN)
+  currency      String      @default("USD")
+  totalCharges  Decimal     @default(0) @db.Decimal(14, 2)
+  totalTaxes    Decimal     @default(0) @db.Decimal(14, 2)
+  totalPayments Decimal     @default(0) @db.Decimal(14, 2)
+  balanceDue    Decimal     @default(0) @db.Decimal(14, 2)
+  closedAt      DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  property    Property       @relation(fields: [propertyId], references: [id])
+  reservation Reservation?   @relation(fields: [reservationId], references: [id])
+  guest       Guest          @relation(fields: [guestId], references: [id])
+  parentFolio Folio?         @relation("FolioHierarchy", fields: [parentFolioId], references: [id])
+  childFolios Folio[]        @relation("FolioHierarchy")
+  lineItems   FolioItem[]
+  payments    FolioPayment[]
+  invoices    Invoice[]
+
+  @@index([propertyId, status])
+  @@index([reservationId])
+  @@index([guestId])
+}
+
+model FolioItem {
+  id           String         @id @default(cuid())
+  folioId      String
+  category     ChargeCategory
+  description  String
+  businessDate DateTime       @db.Date
+  quantity     Int            @default(1)
+  unitPrice    Decimal        @db.Decimal(12, 2)
+  taxAmount    Decimal        @default(0) @db.Decimal(12, 2)
+  totalAmount  Decimal        @db.Decimal(12, 2)
+  referenceId  String?        // POS Order ID, NightAuditRun ID, etc.
+  isVoided     Boolean        @default(false)
+  voidReason   String?
+  postedById   String?
+  createdAt    DateTime       @default(now())
+
+  folio Folio @relation(fields: [folioId], references: [id], onDelete: Cascade)
+
+  @@index([folioId, businessDate])
+  @@index([category, businessDate])
+}
+
+model FolioPayment {
+  id            String        @id @default(cuid())
+  folioId       String
+  method        PaymentMethod
+  status        PaymentStatus @default(CAPTURED)
+  amount        Decimal       @db.Decimal(12, 2)
+  currency      String        @default("USD")
+  referenceCode String?
+  cardLast4     String?
+  gatewayTxId   String?
+  isRefund      Boolean       @default(false)
+  voidApprovedById String?
+  notes         String?
+  paidAt        DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+
+  folio          Folio @relation(fields: [folioId], references: [id], onDelete: Cascade)
+  voidApprovedBy User? @relation("VoidApprover", fields: [voidApprovedById], references: [id])
+
+  @@index([folioId, status, paidAt])
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  invoiceNumber String   @unique
+  folioId       String
+  issuedAt      DateTime @default(now())
+  dueAt         DateTime?
+  subtotal      Decimal  @db.Decimal(14, 2)
+  taxBreakdown  Json     // Detailed VAT, GST, City Tax, Tourism Levy lines
+  totalAmount   Decimal  @db.Decimal(14, 2)
+  paidAmount    Decimal  @db.Decimal(14, 2)
+  pdfUrl        String?
+  createdAt     DateTime @default(now())
+
+  folio Folio @relation(fields: [folioId], references: [id])
+
+  @@index([folioId])
+}
+
+model NightAuditRun {
+  id                   String           @id @default(cuid())
+  propertyId           String
+  businessDate         DateTime         @db.Date
+  executedById         String?
+  status               NightAuditStatus @default(PENDING)
+  pendingArrivals      Int              @default(0)
+  pendingDepartures    Int              @default(0)
+  roomsChargedCount    Int              @default(0)
+  roomRevenuePosted    Decimal          @default(0) @db.Decimal(14, 2)
+  taxRevenuePosted     Decimal          @default(0) @db.Decimal(14, 2)
+  fbRevenueTotal       Decimal          @default(0) @db.Decimal(14, 2)
+  occupancyPercent     Decimal          @default(0) @db.Decimal(5, 2)
+  adr                  Decimal          @default(0) @db.Decimal(12, 2)
+  revpar               Decimal          @default(0) @db.Decimal(12, 2)
+  trialBalanceJson     Json?
+  managerFlashJson     Json?
+  errorMessage         String?
+  startedAt            DateTime         @default(now())
+  completedAt          DateTime?
+
+  property   Property @relation(fields: [propertyId], references: [id])
+  executedBy User?    @relation("NightAuditExecutor", fields: [executedById], references: [id])
+
+  @@unique([propertyId, businessDate])
+  @@index([propertyId, status])
+}
+
+// ============================================================================
+// 9. HR, PAYROLL & SHIFT ROSTER
+// ============================================================================
+
+model Department {
+  id         String   @id @default(cuid())
+  propertyId String
+  code       String   // FRONT_OFFICE, HOUSEKEEPING, FB_KITCHEN, MAINTENANCE, FINANCE, HR
+  name       String
+  headUserId String?
+  createdAt  DateTime @default(now())
+
+  property  Property   @relation(fields: [propertyId], references: [id])
+  employees Employee[]
+
+  @@unique([propertyId, code])
+}
+
+model Employee {
+  id               String   @id @default(cuid())
+  propertyId       String
+  departmentId     String
+  userId           String?  @unique
+  employeeCode     String   @unique
+  firstName        String
+  lastName         String
+  email            String   @unique
+  phone            String?
+  jobTitle         String
+  roleCode         RoleCode
+  hireDate         DateTime @db.Date
+  baseHourlyRate   Decimal? @db.Decimal(10, 2)
+  baseMonthlySalary Decimal? @db.Decimal(12, 2)
+  bankAccountEnc   String?  // AES-256-GCM encrypted
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  property          Property           @relation(fields: [propertyId], references: [id])
+  department        Department         @relation(fields: [departmentId], references: [id])
+  user              User?              @relation(fields: [userId], references: [id])
+  shifts            ShiftAssignment[]
+  attendanceLogs    AttendanceLog[]
+  leaveRequests     LeaveRequest[]
+  payrollEntries    PayrollEntry[]
+  housekeepingTasks HousekeepingTask[] @relation("HousekeepingAssignee")
+  workOrders        WorkOrder[]        @relation("WorkOrderAssignee")
+  posOrdersServed   PosOrder[]         @relation("PosServer")
+
+  @@index([propertyId, departmentId, isActive])
+}
+
+model ShiftAssignment {
+  id         String    @id @default(cuid())
+  employeeId String
+  shiftDate  DateTime  @db.Date
+  shiftType  ShiftType
+  startTime  String    // "07:00"
+  endTime    String    // "15:00"
+  zone       String?
+  notes      String?
+  createdAt  DateTime  @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, shiftDate, shiftType])
+  @@index([shiftDate, shiftType])
+}
+
+model AttendanceLog {
+  id            String           @id @default(cuid())
+  employeeId    String
+  workDate      DateTime         @db.Date
+  clockInAt     DateTime?
+  clockOutAt    DateTime?
+  regularHours  Decimal          @default(0) @db.Decimal(5, 2)
+  overtimeHours Decimal          @default(0) @db.Decimal(5, 2)
+  status        AttendanceStatus @default(PRESENT)
+  notes         String?
+  createdAt     DateTime         @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, workDate])
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  employeeId   String
+  leaveType    LeaveType
+  startDate    DateTime    @db.Date
+  endDate      DateTime    @db.Date
+  daysCount    Decimal     @db.Decimal(4, 1)
+  reason       String?
+  status       LeaveStatus @default(PENDING)
+  approvedById String?
+  decidedAt    DateTime?
+  createdAt    DateTime    @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, status])
+}
+
+model PayrollEntry {
+  id             String   @id @default(cuid())
+  employeeId     String
+  periodMonth    Int      // 1-12
+  periodYear     Int
+  basePay        Decimal  @db.Decimal(12, 2)
+  overtimePay    Decimal  @default(0) @db.Decimal(12, 2)
+  allowances     Decimal  @default(0) @db.Decimal(12, 2)
+  deductions     Decimal  @default(0) @db.Decimal(12, 2)
+  netPay         Decimal  @db.Decimal(12, 2)
+  status         String   @default("DRAFT") // DRAFT, APPROVED, PAID
+  paidAt         DateTime?
+  createdAt      DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, periodYear, periodMonth])
+}
+
+// ============================================================================
+// 10. EXECUTIVE ANALYTICS & DAILY KPI SNAPSHOTS
+// ============================================================================
+
+model DailyAnalyticsSnapshot {
+  id                     String   @id @default(cuid())
+  propertyId             String
+  date                   DateTime @db.Date
+  roomsAvailable         Int
+  roomsOccupied          Int
+  occupancyPercent       Decimal  @db.Decimal(5, 2)
+  roomRevenue            Decimal  @db.Decimal(14, 2)
+  fbRevenue              Decimal  @db.Decimal(14, 2)
+  otherRevenue           Decimal  @db.Decimal(14, 2)
+  totalRevenue           Decimal  @db.Decimal(14, 2)
+  adr                    Decimal  @db.Decimal(12, 2)
+  revpar                 Decimal  @db.Decimal(12, 2)
+  trevpar                Decimal  @db.Decimal(12, 2)
+  fbSharePercent         Decimal  @db.Decimal(5, 2)
+  cancellationRatePct    Decimal  @db.Decimal(5, 2)
+  avgHousekeepingMins    Int      @default(0)
+  createdAt              DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id])
+
+  @@unique([propertyId, date])
+  @@index([date])
+}
